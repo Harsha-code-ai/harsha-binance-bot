@@ -3,6 +3,7 @@ import logging
 import sys
 import os
 
+
 class BasicBot:
     def __init__(self, api_key, api_secret, testnet=True):
         self.client = Client(api_key, api_secret)
@@ -16,7 +17,7 @@ class BasicBot:
             format="%(asctime)s - %(levelname)s - %(message)s"
         )
 
-        logging.info("BasicBot initialized and connected to Binance Futures Testnet")
+        logging.info("Connected to Binance Futures Testnet")
 
     def place_market_order(self, symbol, side, quantity):
         try:
@@ -26,12 +27,27 @@ class BasicBot:
                 type="MARKET",
                 quantity=quantity
             )
-            logging.info(f"Market order placed: {order}")
-            print("Market order placed successfully")
-            print(order)
+
+            logging.info(f"Market order response: {order}")
+
+            print("\nOrder Summary")
+            print("-------------")
+            print("Symbol:", symbol)
+            print("Side:", side)
+            print("Type: MARKET")
+            print("Quantity:", quantity)
+
+            print("\nOrder Result")
+            print("------------")
+            print("Order ID:", order.get("orderId"))
+            print("Status:", order.get("status"))
+            print("Executed Qty:", order.get("executedQty"))
+            print("Average Price:", order.get("avgPrice", "N/A"))
+            print("\nMarket order placed successfully")
+
         except Exception as e:
             logging.error(f"Market order error: {e}")
-            print("Error placing market order:", e)
+            print("Failed to place market order:", e)
 
     def place_limit_order(self, symbol, side, quantity, price):
         try:
@@ -43,16 +59,32 @@ class BasicBot:
                 price=price,
                 timeInForce="GTC"
             )
-            logging.info(f"Limit order placed: {order}")
-            print("Limit order placed successfully")
-            print(order)
+
+            logging.info(f"Limit order response: {order}")
+
+            print("\nOrder Summary")
+            print("-------------")
+            print("Symbol:", symbol)
+            print("Side:", side)
+            print("Type: LIMIT")
+            print("Quantity:", quantity)
+            print("Price:", price)
+
+            print("\nOrder Result")
+            print("------------")
+            print("Order ID:", order.get("orderId"))
+            print("Status:", order.get("status"))
+            print("Executed Qty:", order.get("executedQty"))
+            print("Average Price:", order.get("avgPrice", "N/A"))
+            print("\nLimit order placed successfully")
+
         except Exception as e:
             logging.error(f"Limit order error: {e}")
-            print("Error placing limit order:", e)
+            print("Failed to place limit order:", e)
 
 
 if __name__ == "__main__":
-    
+
     API_KEY = os.getenv("BINANCE_API_KEY")
     API_SECRET = os.getenv("BINANCE_API_SECRET")
 
@@ -60,25 +92,48 @@ if __name__ == "__main__":
         print("Error: API keys not set in environment variables")
         sys.exit(1)
 
-    bot = BasicBot(API_KEY, API_SECRET)
-
     if len(sys.argv) < 5:
-        print("Usage:")
+        print("\nUsage:")
         print("Market : python bot.py BTCUSDT BUY MARKET 0.001")
         print("Limit  : python bot.py BTCUSDT SELL LIMIT 0.001 45000")
         sys.exit(1)
 
-    symbol = sys.argv[1]
-    side = sys.argv[2]
-    order_type = sys.argv[3]
-    quantity = float(sys.argv[4])
+    symbol = sys.argv[1].upper()
+    side = sys.argv[2].upper()
+    order_type = sys.argv[3].upper()
+
+    try:
+        quantity = float(sys.argv[4])
+        if quantity <= 0:
+            raise ValueError
+    except:
+        print("Quantity must be a positive number")
+        sys.exit(1)
+
+    if side not in ["BUY", "SELL"]:
+        print("Invalid side. Use BUY or SELL")
+        sys.exit(1)
+
+    if order_type not in ["MARKET", "LIMIT"]:
+        print("Invalid order type. Use MARKET or LIMIT")
+        sys.exit(1)
+
+    bot = BasicBot(API_KEY, API_SECRET)
 
     if order_type == "MARKET":
         bot.place_market_order(symbol, side, quantity)
 
     elif order_type == "LIMIT":
-        price = float(sys.argv[5])
-        bot.place_limit_order(symbol, side, quantity, price)
+        if len(sys.argv) < 6:
+            print("Price is required for LIMIT orders")
+            sys.exit(1)
 
-    else:
-        print("Unsupported order type")
+        try:
+            price = float(sys.argv[5])
+            if price <= 0:
+                raise ValueError
+        except:
+            print("Price must be a positive number")
+            sys.exit(1)
+
+        bot.place_limit_order(symbol, side, quantity, price)
